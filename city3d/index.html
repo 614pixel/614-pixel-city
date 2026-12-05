@@ -18,7 +18,8 @@
   .right { display:flex; flex-direction:column; gap:6px; align-items:flex-end; pointer-events:auto; }
   .chip { background:var(--panel); border:2px solid #33465e; color:var(--ink); padding:6px 10px; font:700 12px inherit; font-family:inherit; text-decoration:none; }
   #mini { position:fixed; right:10px; bottom:max(10px,env(safe-area-inset-bottom)); width:96px; height:170px; border:2px solid var(--gold); background:#000; image-rendering:pixelated; pointer-events:none; }
-  #joy { position:fixed; width:120px; height:120px; border-radius:50%; border:3px solid rgba(255,216,119,.55); background:rgba(10,20,32,.35); display:none; pointer-events:none; transform:translate(-50%,-50%); }
+  #joy { position:fixed; left:18px; bottom:max(28px,calc(env(safe-area-inset-bottom) + 28px)); width:132px; height:132px; border-radius:50%; border:3px solid rgba(255,216,119,.8); background:rgba(10,20,32,.6); pointer-events:auto; touch-action:none; z-index:5; cursor:grab; }
+  #joy span { position:absolute; left:0; right:0; top:-22px; text-align:center; font-size:11px; font-weight:800; color:var(--gold); letter-spacing:1px; }
   #knob { position:absolute; left:50%; top:50%; width:52px; height:52px; margin:-26px 0 0 -26px; border-radius:50%; background:var(--gold); opacity:.85; }
   .btns { position:fixed; right:118px; bottom:max(16px,env(safe-area-inset-bottom)); display:flex; gap:10px; align-items:flex-end; }
   .btn { pointer-events:auto; width:66px; height:66px; border-radius:50%; border:3px solid var(--gold); background:var(--panel); color:var(--gold); font:900 22px inherit; font-family:inherit; display:grid; place-items:center; }
@@ -31,7 +32,7 @@
   #near { position:fixed; left:50%; bottom:max(24px,env(safe-area-inset-bottom)); transform:translateX(-50%); font-size:12px; color:var(--gold); background:var(--panel); padding:4px 8px; display:none; pointer-events:none; }
   #fade { position:fixed; inset:0; background:#000; opacity:0; pointer-events:none; transition:opacity .35s; }
   #load { position:fixed; inset:0; display:grid; place-items:center; background:var(--bg); font-weight:800; color:var(--gold); }
-  .foot { position:fixed; left:10px; bottom:max(6px,env(safe-area-inset-bottom)); font-size:9px; color:#6f8299; pointer-events:none; max-width:45vw; }
+  .foot { position:fixed; left:170px; bottom:max(6px,env(safe-area-inset-bottom)); font-size:9px; color:#6f8299; pointer-events:none; max-width:45vw; }
   #near{bottom:max(92px,calc(env(safe-area-inset-bottom) + 92px))}
   @media (max-width:520px){ .btns{right:104px} #mini{width:84px;height:149px} .brand{font-size:11px;padding:6px 8px} .brand small{font-size:10px} .chip{font-size:11px;padding:5px 8px} #hint{top:auto;bottom:170px;white-space:normal;width:86vw;text-align:center} .foot{display:none} #panel{bottom:170px} }
 </style>
@@ -46,10 +47,10 @@
   </div>
 </div>
 <canvas id="mini" width="270" height="480"></canvas>
-<div id="joy"><div id="knob"></div></div>
+<div id="joy"><span>MOVE</span><div id="knob"></div></div>
 <div class="btns"><button class="btn vote" id="voteBtn">VOTE</button><button class="btn" id="actBtn">A</button></div>
 <div id="panel"><button class="x" id="closeP">×</button><h3 id="pT"></h3><p id="pB"></p></div>
-<div id="hint">Drag left side to walk · drag right to look · A to inspect</div>
+<div id="hint">Use MOVE to walk · drag the screen to look · A to inspect</div>
 <div id="near"></div>
 <div class="foot">Fictional city. Not affiliated with the City of Columbus.</div>
 <div id="fade"></div>
@@ -63,7 +64,7 @@
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
   var isTouch = matchMedia("(pointer:coarse)").matches;
-  if (!isTouch) $("hint").textContent = "WASD to walk · drag to look · scroll to zoom · E to inspect · V to vote";
+  if (!isTouch) $("hint").textContent = "MOVE or WASD to walk · drag to look · scroll to zoom · E to inspect · V to vote";
 
   function start(residents) {
     residents = (residents || []).filter(function (r) { return r && r.status === "approved" && r.displayConsent === true && r.lot; });
@@ -98,10 +99,7 @@
     addEventListener("keyup", function (e) { keys[e.key.toLowerCase()] = false; });
     canvas.addEventListener("pointerdown", function (e) {
       canvas.setPointerCapture(e.pointerId);
-      if (e.pointerType === "touch" && e.clientX < innerWidth * 0.45 && joy.id === null) {
-        joy.id = e.pointerId; joy.x0 = e.clientX; joy.y0 = e.clientY; joy.x = joy.y = 0;
-        var j = $("joy"); j.style.left = e.clientX + "px"; j.style.top = e.clientY + "px"; j.style.display = "block";
-      } else { look[e.pointerId] = { x: e.clientX, y: e.clientY }; pinch0 = 0; }
+      look[e.pointerId] = { x: e.clientX, y: e.clientY }; pinch0 = 0;
       $("hint").style.opacity = 0;
     });
     canvas.addEventListener("pointermove", function (e) {
@@ -121,8 +119,21 @@
       yaw -= (e.clientX - p.x) * 0.007; pitch = Math.max(0.2, Math.min(1.35, pitch + (e.clientY - p.y) * 0.005));
       p.x = e.clientX; p.y = e.clientY;
     });
+    var joyEl = $("joy");
+    function moveJoy(e) {
+      var dx = e.clientX - joy.x0, dy = e.clientY - joy.y0, m = Math.hypot(dx, dy), max = 46;
+      if (m > max) { dx *= max / m; dy *= max / m; }
+      joy.x = dx / max; joy.y = dy / max; $("knob").style.transform = "translate(" + dx + "px," + dy + "px)";
+    }
+    function endJoy(e) { if (e.pointerId !== joy.id) return; joy.id = null; joy.x = joy.y = 0; $("knob").style.transform = ""; }
+    joyEl.addEventListener("pointerdown", function (e) {
+      e.preventDefault(); try { joyEl.setPointerCapture(e.pointerId); } catch (err) {}
+      var r = joyEl.getBoundingClientRect(); joy.id = e.pointerId; joy.x0 = r.left + r.width / 2; joy.y0 = r.top + r.height / 2;
+      moveJoy(e); $("hint").style.opacity = 0;
+    });
+    joyEl.addEventListener("pointermove", function (e) { if (e.pointerId === joy.id) moveJoy(e); });
+    joyEl.addEventListener("pointerup", endJoy); joyEl.addEventListener("pointercancel", endJoy);
     function up(e) {
-      if (e.pointerId === joy.id) { joy.id = null; joy.x = joy.y = 0; $("joy").style.display = "none"; $("knob").style.transform = ""; }
       delete look[e.pointerId]; pinch0 = 0;
     }
     canvas.addEventListener("pointerup", up); canvas.addEventListener("pointercancel", up);
