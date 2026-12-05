@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>614 PIXEL | Columbus, OH</title>
+<style>
+  :root { --bg:#0d1720; --yellow:#ffd877; --green:#7fd18b; --text:#e4ecf3; --dim:#8aa0b3; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--text); overflow:hidden; overscroll-behavior:none;
+    font:13px/1.35 ui-monospace, Menlo, Consolas, "Courier New", monospace; user-select:none; -webkit-user-select:none; }
+  canvas#view { position:fixed; inset:0; width:100vw; height:100vh; height:100dvh; display:block; touch-action:none; image-rendering:pixelated; }
+  .hud { position:fixed; left:0; right:0; top:0; padding:calc(8px + env(safe-area-inset-top)) 10px 8px; pointer-events:none;
+    background:linear-gradient(#0d1720f0, #0d172000); }
+  .hud > * { pointer-events:auto; }
+  .title { color:var(--yellow); font-weight:bold; letter-spacing:1px; font-size:13px; }
+  .stats { color:var(--green); font-weight:bold; letter-spacing:.5px; font-size:12px; margin-top:2px; }
+  .search { position:relative; margin-top:6px; max-width:320px; }
+  .search input { width:100%; font:inherit; font-size:14px; color:var(--text); background:#0a121aee; border:1px solid #2a4157; border-radius:6px; padding:8px 10px; user-select:text; -webkit-user-select:text; }
+  .search input:focus { outline:none; border-color:var(--yellow); }
+  .results { position:absolute; left:0; right:0; top:100%; background:#0a121af8; border:1px solid #2a4157; border-radius:6px; margin-top:2px; max-height:40vh; overflow:auto; display:none; }
+  .results div { padding:9px 10px; cursor:pointer; border-bottom:1px solid #1a2a38; }
+  .results div:last-child { border-bottom:0; }
+  .results div:hover, .results div:active { background:#17293a; color:var(--yellow); }
+  .results small { color:var(--dim); }
+  .foot { position:fixed; left:0; right:0; bottom:0; padding:6px 10px calc(6px + env(safe-area-inset-bottom)); text-align:center; font-size:10px; color:var(--dim); pointer-events:none;
+    background:linear-gradient(#0d172000, #0d1720e0); }
+  .card { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(30px + env(safe-area-inset-bottom)); width:min(92vw, 360px);
+    background:#0d1720f2; border:2px solid var(--yellow); border-radius:8px; padding:12px 14px; display:none; z-index:6; box-shadow:0 6px 24px #000a; }
+  .card h3 { margin:0 0 4px; font-size:15px; color:var(--yellow); padding-right:28px; word-break:break-word; }
+  .card p { margin:2px 0; word-break:break-word; }
+  .card .dim { color:var(--dim); }
+  .card button.x { position:absolute; right:6px; top:6px; width:32px; height:32px; font:inherit; font-size:16px; color:var(--text); background:transparent; border:0; cursor:pointer; }
+  .tag { position:fixed; transform:translate(-50%,-100%); pointer-events:none; font-size:11px; font-weight:bold; padding:1px 5px; border-radius:4px; white-space:nowrap; display:none; z-index:3; }
+  #youTag { color:#07200d; background:var(--green); }
+  #hlTag { color:#1a1405; background:var(--yellow); }
+  .overlay { position:fixed; inset:0; display:none; align-items:center; justify-content:center; z-index:8; background:#0d1720cc; padding:20px; }
+  .overlay .box { background:#0d1720; border:2px solid var(--yellow); border-radius:8px; padding:18px; max-width:340px; text-align:center; }
+  .overlay p { margin:0 0 12px; }
+  .btn { position:relative; display:inline-block; overflow:hidden; font:inherit; font-weight:bold; background:var(--yellow); color:#1a1405; border:0; border-radius:6px; padding:10px 14px; cursor:pointer; }
+  .btn input { position:absolute; inset:0; opacity:0; cursor:pointer; }
+  .help { position:fixed; right:10px; top:calc(10px + env(safe-area-inset-top)); font-size:11px; color:var(--dim); text-align:right; pointer-events:none; max-width:40vw; }
+  @media (max-width:520px) { .help { display:none; } }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<div class="hud">
+  <div class="title">614 PIXEL | COLUMBUS, OH</div>
+  <div class="stats" id="stats">0 RESIDENTS / 0 JOBS &nbsp; 0/100</div>
+  <div class="search">
+    <input id="q" type="search" placeholder="Find resident..." autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Find resident">
+    <div class="results" id="results"></div>
+  </div>
+</div>
+<div class="help" id="help">WASD / arrows: walk<br>Click or tap: walk / inspect<br>Wheel or pinch: zoom</div>
+
+<div class="tag" id="youTag">YOU</div>
+<div class="tag" id="hlTag"></div>
+
+<div class="card" id="card" role="dialog" aria-live="polite">
+  <button class="x" id="cardX" aria-label="Close">&times;</button>
+  <h3 id="cardTitle"></h3>
+  <div id="cardBody"></div>
+</div>
+
+<div class="overlay" id="loadBox">
+  <div class="box">
+    <p id="loadMsg">Could not load residents.json automatically.</p>
+    <label class="btn">Load residents.json<input type="file" id="loadFile" accept=".json,application/json"></label>
+    <p style="margin-top:12px"><a href="#" id="loadSkip" style="color:#8aa0b3">Explore the empty city</a></p>
+  </div>
+</div>
+
+<div class="foot">A fictional Columbus built with you. Not affiliated with the City of Columbus.</div>
+
+<script src="../lib/three.min.js"></script>
+<script src="../city/city-core.js"></script>
+<script>
+(function () {
+  "use strict";
+  var GOAL = 100, SPEED = 30, CELL = 2;
+  var city = City614.create({ seed: 614 });
+  var canvas = document.getElementById("view");
+  var view = City614.ThreeView(canvas, city, { width: innerWidth, height: innerHeight });
+  function $(id) { return document.getElementById(id); }
+
+  // ---------- residents ----------
+  var residents = [];        // counted only: approved + consent + valid lot
+  var byLot = {};
+  var occupied = {};
+  var loadedOnce = false;
+
+  function setResidents(json) {
+    var list = json && Array.isArray(json.residents) ? json.residents : [];
+    residents = []; byLot = {}; occupied = {};
+    list.forEach(function (r, idx) {
+      if (!r || r.status !== "approved" || r.displayConsent !== true || !r.lot || !city.lotById[r.lot]) return;
+      if (byLot[r.lot]) return;                         // one resident per lot
+      var res = { id: r.id, nickname: String(r.nickname || "").slice(0, 16), job: String(r.job || "").slice(0, 24),
+                  lot: r.lot, workplace: city.places.some(function (p) { return p.id === r.workplace; }) ? r.workplace : null, idx: residents.length };
+      if (!res.nickname) return;
+      residents.push(res); byLot[res.lot] = res; occupied[res.lot] = 1;
+    });
+    var jobs = residents.filter(function (r) { return r.job; }).length;
+    $("stats").innerHTML = residents.length + " RESIDENTS / " + jobs + " JOBS &nbsp; " + residents.length + "/" + GOAL;
+    closeCard(); highlight = null; $("hlTag").style.display = "none";
+    loadedOnce = true;
+  }
+
+  function loadFromFetch() {
+    fetch("../data/residents.json", { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (j) { setResidents(j); })
+      .catch(function () { $("loadBox").style.display = "flex"; });
+  }
+  $("loadFile").addEventListener("change", function (e) {
+    var f = e.target.files[0]; if (!f) return;
+    var fr = new FileReader();
+    fr.onload = function () {
+      try { setResidents(JSON.parse(fr.result)); $("loadBox").style.display = "none"; }
+      catch (x) { $("loadMsg").textContent = "That file is not valid JSON. Try again."; }
+    };
+    fr.readAsText(f);
+  });
+  $("loadSkip").addEventListener("click", function (e) { e.preventDefault(); $("loadBox").style.display = "none"; });
+
+  // ---------- collision + pathfinding ----------
+  var solids = [];
+  city.lots.forEach(function (l) { solids.push([l.x, l.y, l.x + l.w, l.y + l.h]); });
+  city.places.forEach(function (p) { if (p.type !== "plaza") solids.push([p.x, p.y, p.x + p.w, p.y + p.h]); });
+  function blocked(x, y) {
+    if (x < 1 || y < 1 || x > city.W - 1 || y > city.H - 1) return true;
+    if (city.isWater(x, y)) return true;
+    for (var i = 0; i < solids.length; i++) { var s = solids[i]; if (x >= s[0] && x < s[2] && y >= s[1] && y < s[3]) return true; }
+    return false;
+  }
+  var GW = Math.ceil(city.W / CELL), GH = Math.ceil(city.H / CELL);
+  var grid = new Uint8Array(GW * GH);   // 1 = walkable
+  for (var gy = 0; gy < GH; gy++) for (var gx = 0; gx < GW; gx++) grid[gy * GW + gx] = blocked(gx * CELL + CELL / 2, gy * CELL + CELL / 2) ? 0 : 1;
+  function cellOf(x, y) { return { x: Math.min(GW - 1, Math.max(0, Math.floor(x / CELL))), y: Math.min(GH - 1, Math.max(0, Math.floor(y / CELL))) }; }
+  function walk(cx, cy) { return cx >= 0 && cy >= 0 && cx < GW && cy < GH && grid[cy * GW + cx] === 1; }
+
+  function nearestWalkable(c) {
+    if (walk(c.x, c.y)) return c;
+    for (var r = 1; r < 40; r++)
+      for (var dy = -r; dy <= r; dy++) for (var dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+        if (walk(c.x + dx, c.y + dy)) return { x: c.x + dx, y: c.y + dy };
+      }
+    return null;
+  }
+  function findPath(sx, sy, tx, ty) {
+    var s = nearestWalkable(cellOf(sx, sy)), t = nearestWalkable(cellOf(tx, ty));
+    if (!s || !t) return null;
+    var start = s.y * GW + s.x, goal = t.y * GW + t.x;
+    var came = new Int32Array(GW * GH).fill(-1), cost = new Float32Array(GW * GH).fill(1e9);
+    var open = [start]; cost[start] = 0; came[start] = start;
+    var dirs = [[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.414],[1,-1,1.414],[-1,1,1.414],[-1,-1,1.414]];
+    function h(i) { var x = i % GW, y = (i / GW) | 0; return Math.hypot(x - t.x, y - t.y); }
+    var fs = {}; fs[start] = h(start);
+    while (open.length) {
+      var bi = 0; for (var k = 1; k < open.length; k++) if (fs[open[k]] < fs[open[bi]]) bi = k;
+      var cur = open.splice(bi, 1)[0];
+      if (cur === goal) break;
+      var cx = cur % GW, cy = (cur / GW) | 0;
+      for (var d = 0; d < 8; d++) {
+        var nx = cx + dirs[d][0], ny = cy + dirs[d][1];
+        if (!walk(nx, ny)) continue;
+        if (dirs[d][0] && dirs[d][1] && (!walk(cx + dirs[d][0], cy) || !walk(cx, cy + dirs[d][1]))) continue;
+        var ni = ny * GW + nx, nc = cost[cur] + dirs[d][2];
+        if (nc < cost[ni]) { cost[ni] = nc; came[ni] = cur; fs[ni] = nc + h(ni); if (open.indexOf(ni) < 0) open.push(ni); }
+      }
+    }
+    if (came[goal] < 0) return null;
+    var path = [], n = goal;
+    while (n !== start) { path.push({ x: (n % GW) * CELL + CELL / 2, y: ((n / GW) | 0) * CELL + CELL / 2 }); n = came[n]; }
+    path.reverse();
+    if (!blocked(tx, ty)) path.push({ x: tx, y: ty });
+    return path;
+  }
+
+  // ---------- player ----------
+  var player = { x: 70, y: 164, moving: false, face: 1 };
+  var path = null;
+  var keys = {};
+  var camMode = "follow", cam = { x: player.x, y: player.y }, zoom = 2.5, camFree = { x: 0, y: 0 };
+  var highlight = null, highlightUntil = 0;
+
+  addEventListener("keydown", function (e) {
+    if (document.activeElement === $("q")) { if (e.key === "Escape") { $("q").blur(); $("results").style.display = "none"; } return; }
+    var k = e.key.toLowerCase();
+    if (["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright"].indexOf(k) >= 0) { keys[k] = true; e.preventDefault(); }
+    if (k === "escape") closeCard();
+  });
+  addEventListener("keyup", function (e) { delete keys[e.key.toLowerCase()]; });
+  addEventListener("blur", function () { keys = {}; });
+
+  function tryMove(dx, dy) {
+    var nx = player.x + dx, ny = player.y + dy;
+    if (!blocked(nx, player.y)) player.x = nx;
+    if (!blocked(player.x, ny)) player.y = ny;
+  }
+  function stepPlayer(dt) {
+    var ix = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
+    var iy = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0);
+    player.moving = false;
+    if (ix || iy) {
+      path = null; camMode = "follow";
+      var l = Math.hypot(ix, iy);
+      tryMove(ix / l * SPEED * dt, iy / l * SPEED * dt);
+      if (ix) player.face = ix; player.moving = true; return;
+    }
+    if (path && path.length) {
+      var rem = SPEED * dt;
+      while (rem > 0 && path.length) {
+        var w = path[0], dx = w.x - player.x, dy = w.y - player.y, d = Math.hypot(dx, dy);
+        if (d <= rem) { player.x = w.x; player.y = w.y; rem -= d; path.shift(); }
+        else { player.x += dx / d * rem; player.y += dy / d * rem; rem = 0; }
+        if (dx) player.face = dx > 0 ? 1 : -1;
+      }
+      player.moving = true;
+      if (!path.length) path = null;
+    }
+  }
+
+  // ---------- camera ----------
+  function clampCam(x, y) {
+    var halfW = city.W / zoom / 2, halfH = halfW * (innerHeight / innerWidth);
+    var cx = halfW * 2 >= city.W ? city.W / 2 : Math.min(city.W - halfW, Math.max(halfW, x));
+    var cy = halfH * 2 >= city.H ? city.H / 2 : Math.min(city.H - halfH, Math.max(halfH, y));
+    return { x: cx, y: cy };
+  }
+  function setZoom(z) { zoom = Math.min(4, Math.max(1, z)); }
+
+  // ---------- cards ----------
+  function closeCard() { $("card").style.display = "none"; }
+  function line(parent, cls, text) { var p = document.createElement("p"); if (cls) p.className = cls; p.textContent = text; parent.appendChild(p); return p; }
+  function showCard(title, build) {
+    $("cardTitle").textContent = title; var b = $("cardBody"); b.textContent = ""; build(b); $("card").style.display = "block";
+  }
+  function cardForLot(l) {
+    var r = byLot[l.id];
+    if (r) showCard(r.nickname, function (b) {
+      line(b, null, r.job || "Resident");
+      var wp = r.workplace && city.places.filter(function (p) { return p.id === r.workplace; })[0];
+      if (wp) line(b, "dim", "Works at: " + wp.name);
+      line(b, "dim", "Lot " + l.id);
+    });
+    else showCard("Empty lot", function (b) { line(b, null, "Empty lot — comment your name + job to move in"); line(b, "dim", "Lot " + l.id); });
+  }
+  function cardForPlace(p) {
+    var workers = residents.filter(function (r) { return r.workplace === p.id; });
+    showCard(p.name, function (b) {
+      if (!workers.length) line(b, "dim", "No residents work here yet.");
+      else { line(b, "dim", "Residents who work here:"); workers.forEach(function (r) { line(b, null, r.nickname + " — " + (r.job || "Resident")); }); }
+    });
+  }
+  $("cardX").addEventListener("click", closeCard);
+
+  // ---------- input: tap / click / pinch / wheel ----------
+  var ptrs = {}, tap = null, pinch = null;
+  function pcount() { return Object.keys(ptrs).length; }
+  canvas.addEventListener("pointerdown", function (e) {
+    canvas.setPointerCapture(e.pointerId);
+    ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
+    $("results").style.display = "none"; $("q").blur();
+    if (pcount() === 1) tap = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() };
+    else { tap = null; var ids = Object.keys(ptrs), a = ptrs[ids[0]], b = ptrs[ids[1]]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: zoom }; }
+  });
+  canvas.addEventListener("pointermove", function (e) {
+    if (!ptrs[e.pointerId]) return;
+    ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
+    if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 10) tap = null;
+    if (pinch && pcount() >= 2) {
+      var ids = Object.keys(ptrs), a = ptrs[ids[0]], b = ptrs[ids[1]];
+      var d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch.d > 0) setZoom(pinch.z * d / pinch.d);
+    }
+  });
+  function endPtr(e) {
+    var wasTap = tap && tap.id === e.pointerId && e.type === "pointerup";
+    delete ptrs[e.pointerId]; if (pcount() < 2) pinch = null;
+    if (wasTap) onTap(e.clientX, e.clientY);
+    tap = null;
+  }
+  canvas.addEventListener("pointerup", endPtr);
+  canvas.addEventListener("pointercancel", endPtr);
+  canvas.addEventListener("wheel", function (e) { e.preventDefault(); setZoom(zoom * Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
+  canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+
+  function onTap(sx, sy) {
+    var a = view.screenToArt(sx, sy);
+    var l = city.lotAt(a.x, a.y);
+    if (l) { cardForLot(l); highlight = l.id; highlightUntil = performance.now() + 6000; return; }
+    var p = city.placeAt(a.x, a.y);
+    if (p) cardForPlace(p); else closeCard();
+    if (!blocked(a.x, a.y) || !p) {
+      var np = findPath(player.x, player.y, a.x, a.y);
+      if (np) { path = np; camMode = "follow"; }
+    }
+  }
+
+  // ---------- search ----------
+  var q = $("q"), results = $("results");
+  function renderResults() {
+    var s = q.value.trim().toLowerCase(); results.textContent = "";
+    if (!s) { results.style.display = "none"; return; }
+    var hits = residents.filter(function (r) { return r.nickname.toLowerCase().indexOf(s) >= 0; }).slice(0, 8);
+    results.style.display = "block";
+    if (!hits.length) { var n = document.createElement("div"); n.textContent = residents.length ? "No resident found." : "No residents yet."; n.style.cursor = "default"; results.appendChild(n); return; }
+    hits.forEach(function (r) {
+      var d = document.createElement("div"); d.textContent = r.nickname + " ";
+      var sm = document.createElement("small"); sm.textContent = r.job; d.appendChild(sm);
+      d.addEventListener("click", function () { goTo(r); });
+      results.appendChild(d);
+    });
+  }
+  q.addEventListener("input", renderResults);
+  q.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { var s = q.value.trim().toLowerCase(); var r = residents.filter(function (x) { return x.nickname.toLowerCase().indexOf(s) >= 0; })[0]; if (r) goTo(r); e.preventDefault(); }
+  });
+  function goTo(r) {
+    var l = city.lotById[r.lot];
+    camMode = "free"; camFree = { x: l.x + l.w / 2, y: l.y + l.h / 2 };
+    if (zoom < 3) setZoom(3);
+    highlight = l.id; highlightUntil = performance.now() + 9000;
+    results.style.display = "none"; q.blur(); q.value = r.nickname;
+    cardForLot(l);
+  }
+  window.addEventListener("keydown", function () {}); // keep focus handling simple
+
+  // ---------- loop ----------
+  var last = performance.now();
+  function frame(now) {
+    var dt = Math.min(0.1, (now - last) / 1000); last = now;
+    stepPlayer(dt);
+    var tgt = camMode === "follow" ? { x: player.x, y: player.y } : camFree;
+    var c = clampCam(tgt.x, tgt.y), cc = clampCam(cam.x, cam.y);
+    var k = Math.min(1, dt * 6);
+    cam.x = cc.x + (c.x - cc.x) * k; cam.y = cc.y + (c.y - cc.y) * k;
+    var cl = clampCam(cam.x, cam.y);
+    view.setCamera(cl.x, cl.y, zoom);
+
+    var t = now / 1000;
+    if (highlight && now > highlightUntil) { highlight = null; }
+    var avatars = [];
+    residents.forEach(function (r) {
+      var l = city.lotById[r.lot], bob = Math.floor(t * 1.5 + r.idx) % 4 === 0 ? -1 : 0;
+      avatars.push({ x: l.x + 10, y: l.y + 2 + bob, i: r.idx * 3 + 1, s: 1 });
+    });
+    var step = player.moving ? (Math.floor(now / 140) % 2 ? -1 : 0) : 0;
+    avatars.push({ x: Math.round(player.x - 1.5), y: Math.round(player.y - 5) + step, i: 6, s: 1 });
+    avatars.sort(function (a, b) { return a.y - b.y; });
+    view.draw(t, { occupied: occupied, avatars: avatars, carsOn: true, highlight: highlight, pulse: 0.5 + 0.5 * Math.sin(t * 6) });
+
+    // DOM tags
+    var yp = view.artToScreen(player.x, player.y - 7), yt = $("youTag");
+    yt.style.display = "block"; yt.style.left = yp.x + "px"; yt.style.top = yp.y + "px";
+    var ht = $("hlTag");
+    if (highlight && byLot[highlight]) {
+      var l = city.lotById[highlight], hp = view.artToScreen(l.x + 5, l.y - 2);
+      ht.textContent = byLot[highlight].nickname; ht.style.display = "block"; ht.style.left = hp.x + "px"; ht.style.top = hp.y + "px";
+    } else ht.style.display = "none";
+    requestAnimationFrame(frame);
+  }
+
+  function onResize() { view.resize(innerWidth, innerHeight); }
+  addEventListener("resize", onResize); onResize();
+
+  window.Game614 = { setResidents: setResidents, state: function () { return { player: player, zoom: zoom, cam: cam, camMode: camMode, residents: residents, highlight: highlight, path: path }; }, goTo: function (nick) { var r = residents.filter(function (x) { return x.nickname === nick; })[0]; if (r) goTo(r); }, view: view, city: city, tap: onTap };
+
+  loadFromFetch();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
