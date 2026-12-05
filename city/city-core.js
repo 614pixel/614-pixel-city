@@ -369,7 +369,7 @@
     function isWater(x, y) { return x > riverX(y) + 1 && !(y >= BRIDGE_Y - 1 && y <= BRIDGE_Y + RW); }
 
     return {
-      W: W, H: H, seed: seed, lots: lots, lotById: lotById, places: places,
+      W: W, H: H, seed: seed, lots: lots, lotById: lotById, places: places, trees: trees, lamps: lamps,
       roads: { v: VROADS, h: HROADS, width: RW, bridgeY: BRIDGE_Y },
       render: render, lotAt: lotAt, placeAt: placeAt, isWater: isWater, riverX: riverX,
       palette: C,

@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>614 PIXEL | Walk the city</title>
+<meta name="description" content="Walk a fictional 3D Columbus, OH where every lit window is a real follower. Comment your name + job on @614pixel to move in.">
+<meta name="theme-color" content="#0b1626">
+<style>
+  :root { --bg:#0b1626; --ink:#f4f1e8; --gold:#ffd877; --blue:#3a7bd5; --panel:rgba(10,20,32,.88); }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; overflow:hidden; background:var(--bg); color:var(--ink); font-family:ui-monospace,Menlo,Consolas,monospace; touch-action:none; user-select:none; -webkit-user-select:none; }
+  canvas#c { position:fixed; inset:0; width:100%; height:100%; display:block; }
+  .hud { position:fixed; top:max(10px,env(safe-area-inset-top)); left:10px; right:10px; display:flex; justify-content:space-between; align-items:flex-start; pointer-events:none; gap:8px; }
+  .brand { background:var(--panel); border:2px solid var(--gold); padding:7px 10px; font-weight:800; letter-spacing:.5px; font-size:13px; }
+  .brand b { color:var(--gold); }
+  .brand small { display:block; font-size:11px; color:#9fb3cc; margin-top:3px; font-weight:600; }
+  .right { display:flex; flex-direction:column; gap:6px; align-items:flex-end; pointer-events:auto; }
+  .chip { background:var(--panel); border:2px solid #33465e; color:var(--ink); padding:6px 10px; font:700 12px inherit; font-family:inherit; text-decoration:none; }
+  #mini { position:fixed; right:10px; bottom:max(10px,env(safe-area-inset-bottom)); width:96px; height:170px; border:2px solid var(--gold); background:#000; image-rendering:pixelated; pointer-events:none; }
+  #joy { position:fixed; width:120px; height:120px; border-radius:50%; border:3px solid rgba(255,216,119,.55); background:rgba(10,20,32,.35); display:none; pointer-events:none; transform:translate(-50%,-50%); }
+  #knob { position:absolute; left:50%; top:50%; width:52px; height:52px; margin:-26px 0 0 -26px; border-radius:50%; background:var(--gold); opacity:.85; }
+  .btns { position:fixed; right:118px; bottom:max(16px,env(safe-area-inset-bottom)); display:flex; gap:10px; align-items:flex-end; }
+  .btn { pointer-events:auto; width:66px; height:66px; border-radius:50%; border:3px solid var(--gold); background:var(--panel); color:var(--gold); font:900 22px inherit; font-family:inherit; display:grid; place-items:center; }
+  .btn.vote { width:76px; height:44px; border-radius:10px; font-size:15px; background:var(--blue); color:#fff; border-color:#9cc3ff; }
+  #panel { position:fixed; left:50%; bottom:max(96px,calc(env(safe-area-inset-bottom) + 96px)); transform:translateX(-50%); width:min(92vw,420px); background:var(--panel); border:2px solid var(--gold); padding:12px 14px; display:none; pointer-events:auto; }
+  #panel h3 { margin:0 0 6px; color:var(--gold); font-size:16px; }
+  #panel p { margin:0; font-size:13px; line-height:1.45; color:#dfe6ef; }
+  #panel .x { position:absolute; right:8px; top:6px; background:none; border:0; color:#9fb3cc; font:700 18px inherit; }
+  #hint { position:fixed; left:50%; top:64px; transform:translateX(-50%); background:var(--panel); border:1px solid #33465e; padding:6px 10px; font-size:12px; color:#bcd; pointer-events:none; transition:opacity .6s; white-space:nowrap; }
+  #near { position:fixed; left:50%; bottom:max(24px,env(safe-area-inset-bottom)); transform:translateX(-50%); font-size:12px; color:var(--gold); background:var(--panel); padding:4px 8px; display:none; pointer-events:none; }
+  #fade { position:fixed; inset:0; background:#000; opacity:0; pointer-events:none; transition:opacity .35s; }
+  #load { position:fixed; inset:0; display:grid; place-items:center; background:var(--bg); font-weight:800; color:var(--gold); }
+  .foot { position:fixed; left:10px; bottom:max(6px,env(safe-area-inset-bottom)); font-size:9px; color:#6f8299; pointer-events:none; max-width:45vw; }
+  #near{bottom:max(92px,calc(env(safe-area-inset-bottom) + 92px))}
+  @media (max-width:520px){ .btns{right:104px} #mini{width:84px;height:149px} .brand{font-size:11px;padding:6px 8px} .brand small{font-size:10px} .chip{font-size:11px;padding:5px 8px} #hint{top:auto;bottom:170px;white-space:normal;width:86vw;text-align:center} .foot{display:none} #panel{bottom:170px} }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud">
+  <div class="brand"><b>614 PIXEL</b> | COLUMBUS, OH<small id="count">Residents 0 / 100</small></div>
+  <div class="right">
+    <a class="chip" href="../game/">Map view</a>
+    <a class="chip" href="https://www.instagram.com/614pixel/" target="_blank" rel="noopener">@614pixel</a>
+  </div>
+</div>
+<canvas id="mini" width="270" height="480"></canvas>
+<div id="joy"><div id="knob"></div></div>
+<div class="btns"><button class="btn vote" id="voteBtn">VOTE</button><button class="btn" id="actBtn">A</button></div>
+<div id="panel"><button class="x" id="closeP">×</button><h3 id="pT"></h3><p id="pB"></p></div>
+<div id="hint">Drag left side to walk · drag right to look · A to inspect</div>
+<div id="near"></div>
+<div class="foot">Fictional city. Not affiliated with the City of Columbus.</div>
+<div id="fade"></div>
+<div id="load">Loading the city…</div>
+
+<script src="../lib/three.min.js"></script>
+<script src="../city/city-core.js"></script>
+<script src="../city/city3d.js"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var isTouch = matchMedia("(pointer:coarse)").matches;
+  if (!isTouch) $("hint").textContent = "WASD to walk · drag to look · scroll to zoom · E to inspect · V to vote";
+
+  function start(residents) {
+    residents = (residents || []).filter(function (r) { return r && r.status === "approved" && r.displayConsent === true && r.lot; });
+    var city = City614.create({ seed: 614 });
+    var canvas = $("c");
+    var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: (window.devicePixelRatio || 1) < 2, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isTouch ? 1.5 : 2));
+    var scene = new THREE.Scene();
+    var cam = new THREE.PerspectiveCamera(55, 1, 0.5, 900);
+    var world = City3D.build(THREE, scene, city, residents);
+    $("count").textContent = "Residents " + residents.length + " / 100";
+
+    // player
+    var me = City3D.makeAvatar(THREE, { shirt: 0xffd877, pants: 0x1f2c44, skin: 0xe0b08a, hair: 0x2a1d14 });
+    scene.add(me);
+    var pos = { x: world.spawn.x, z: world.spawn.z }, face = world.spawn.ry, walkPh = 0;
+    var portrait = innerHeight > innerWidth, yaw = 0.5, pitch = portrait ? 1.08 : 0.98, dist = portrait ? 58 : 38;   // camera behind/above, like a model-town view
+    var q = new URLSearchParams(location.search);
+    if (q.get("at")) { var at = q.get("at").split(",").map(Number); pos.x = at[0]; pos.z = at[1]; }
+    if (q.get("cam")) { var cq = q.get("cam").split(",").map(Number); yaw = cq[0]; pitch = cq[1]; dist = cq[2]; }
+    function resize() { var w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 62 : 52; cam.updateProjectionMatrix(); }
+    addEventListener("resize", resize); resize();
+
+    // minimap (the same city in 2D)
+    var mini = $("mini"), mg = mini.getContext("2d");
+    var miniBase = document.createElement("canvas"); miniBase.width = 270; miniBase.height = 480;
+    city.render(miniBase.getContext("2d"), 0, {});
+
+    // ----- input -----
+    var keys = {}, joy = { id: null, x0: 0, y0: 0, x: 0, y: 0 }, look = {}, pinch0 = 0;
+    addEventListener("keydown", function (e) { keys[e.key.toLowerCase()] = true; if (e.key.toLowerCase() === "e") act(); if (e.key.toLowerCase() === "v") vote(); if (e.key === "Escape") closePanel(); });
+    addEventListener("keyup", function (e) { keys[e.key.toLowerCase()] = false; });
+    canvas.addEventListener("pointerdown", function (e) {
+      canvas.setPointerCapture(e.pointerId);
+      if (e.pointerType === "touch" && e.clientX < innerWidth * 0.45 && joy.id === null) {
+        joy.id = e.pointerId; joy.x0 = e.clientX; joy.y0 = e.clientY; joy.x = joy.y = 0;
+        var j = $("joy"); j.style.left = e.clientX + "px"; j.style.top = e.clientY + "px"; j.style.display = "block";
+      } else { look[e.pointerId] = { x: e.clientX, y: e.clientY }; pinch0 = 0; }
+      $("hint").style.opacity = 0;
+    });
+    canvas.addEventListener("pointermove", function (e) {
+      if (e.pointerId === joy.id) {
+        var dx = e.clientX - joy.x0, dy = e.clientY - joy.y0, m = Math.hypot(dx, dy), max = 50;
+        if (m > max) { dx *= max / m; dy *= max / m; }
+        joy.x = dx / max; joy.y = dy / max; $("knob").style.transform = "translate(" + dx + "px," + dy + "px)";
+        return;
+      }
+      var p = look[e.pointerId]; if (!p) return;
+      var ids = Object.keys(look);
+      if (ids.length >= 2) {
+        p.x = e.clientX; p.y = e.clientY;
+        var a = look[ids[0]], b = look[ids[1]], d = Math.hypot(a.x - b.x, a.y - b.y);
+        if (pinch0) dist = Math.max(10, Math.min(70, dist * pinch0 / d)); pinch0 = d; return;
+      }
+      yaw -= (e.clientX - p.x) * 0.007; pitch = Math.max(0.2, Math.min(1.35, pitch + (e.clientY - p.y) * 0.005));
+      p.x = e.clientX; p.y = e.clientY;
+    });
+    function up(e) {
+      if (e.pointerId === joy.id) { joy.id = null; joy.x = joy.y = 0; $("joy").style.display = "none"; $("knob").style.transform = ""; }
+      delete look[e.pointerId]; pinch0 = 0;
+    }
+    canvas.addEventListener("pointerup", up); canvas.addEventListener("pointercancel", up);
+    canvas.addEventListener("wheel", function (e) { e.preventDefault(); dist = Math.max(10, Math.min(70, dist * (1 + e.deltaY * 0.001))); }, { passive: false });
+
+    // ----- panel / actions -----
+    var BLURB = {
+      hall: ["City Hall · Voting Center", "The fictional City Council has 15 seats. Elections open when the city reaches 100 residents. Every resident gets one vote."],
+      plaza: ["Fountain Plaza", "The heart of 614. New residents get welcomed here."],
+      library: ["Public Library", "Need a job in town? Librarian is open."],
+      bakery: ["Bakery & Market", "Fresh bread every morning. Bakers and grocers work here."],
+      depot: ["Bus Depot", "Drivers and mechanics keep the city moving."],
+      school: ["School", "Teachers wanted. Comment your job to work here."],
+      clinic: ["Clinic", "Nurses and doctors of 614 work here."],
+    };
+    function showPanel(t, b) { $("pT").textContent = t; $("pB").textContent = b; $("panel").style.display = "block"; }
+    function closePanel() { $("panel").style.display = "none"; }
+    $("closeP").onclick = closePanel;
+    function act() {
+      var it = world.nearest(pos.x, pos.z, 8);
+      if (!it) { showPanel("Nothing here", "Walk up to a house or a building and press A."); return; }
+      if (it.kind === "house") {
+        if (it.resident) showPanel(it.resident.nickname, (it.resident.job ? it.resident.job + " · " : "") + "Resident of 614 PIXEL. The lights are on.");
+        else showPanel("Empty house", "This house is waiting for a neighbor. Comment your first name + job on @614pixel to move in and light it up.");
+      } else { var bl = BLURB[it.place.type] || [it.place.name, ""]; showPanel(bl[0], bl[1]); }
+    }
+    function vote() {
+      var f = world.hallFront; if (!f) return;
+      $("fade").style.opacity = 1;
+      setTimeout(function () { pos.x = f.x; pos.z = f.z; face = f.ry; yaw = 0; $("fade").style.opacity = 0; act(); }, 380);
+    }
+    $("actBtn").onclick = act; $("voteBtn").onclick = vote;
+
+    // ----- loop -----
+    var t0 = performance.now(), last = t0, camPos = new THREE.Vector3(), target = new THREE.Vector3();
+    function frame(now) {
+      var dt = Math.min(0.05, (now - last) / 1000); last = now; var t = (now - t0) / 1000;
+      var ix = joy.x, iz = joy.y;
+      if (keys.w || keys.arrowup) iz = -1; if (keys.s || keys.arrowdown) iz = 1;
+      if (keys.a || keys.arrowleft) ix = -1; if (keys.d || keys.arrowright) ix = 1;
+      var mag = Math.min(1, Math.hypot(ix, iz));
+      if (mag > 0.08) {
+        var fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
+        var mx = fx * -iz + rx * ix, mz = fz * -iz + rz * ix, ml = Math.hypot(mx, mz) || 1;
+        var sp = 15 * mag * dt; mx = mx / ml * sp; mz = mz / ml * sp;
+        if (!world.isBlocked(pos.x + mx, pos.z, 0.6)) pos.x += mx;
+        if (!world.isBlocked(pos.x, pos.z + mz, 0.6)) pos.z += mz;
+        var want = Math.atan2(mx, mz), d = want - face; d = Math.atan2(Math.sin(d), Math.cos(d)); face += d * Math.min(1, dt * 12);
+        walkPh += dt * 11 * mag; City3D.animateAvatar(me, walkPh, 1);
+        if ($("panel").style.display === "block") closePanel();
+      } else { City3D.animateAvatar(me, 0, 0); }
+      var gy = world.groundY(pos.x, pos.z);
+      me.position.set(pos.x, gy, pos.z); me.rotation.y = face;
+
+      target.set(pos.x, gy + 2.2, pos.z);
+      camPos.set(pos.x + Math.sin(yaw) * Math.cos(pitch) * dist, gy + 2.2 + Math.sin(pitch) * dist, pos.z + Math.cos(yaw) * Math.cos(pitch) * dist);
+      cam.position.lerp(camPos, Math.min(1, dt * 8)); cam.lookAt(target);
+
+      var near = world.nearest(pos.x, pos.z, 8), n = $("near");
+      if (near) { n.style.display = "block"; n.textContent = "A · " + (near.kind === "house" ? (near.resident ? near.resident.nickname + "'s house" : "Empty house") : near.place.name); }
+      else n.style.display = "none";
+
+      world.update(t);
+      renderer.render(scene, cam);
+
+      if (((now / 100) | 0) % 2 === 0) { // minimap ~5 fps
+        mg.drawImage(miniBase, 0, 0); mg.fillStyle = "#ffd877"; mg.fillRect(Math.round(pos.x) - 3, Math.round(pos.z) - 3, 7, 7);
+        mg.strokeStyle = "#ffd877"; mg.lineWidth = 2; mg.beginPath(); mg.moveTo(pos.x, pos.z); mg.lineTo(pos.x + Math.sin(face) * 12, pos.z + Math.cos(face) * 12); mg.stroke();
+      }
+      requestAnimationFrame(frame);
+    }
+    cam.position.set(pos.x, 40, pos.z + 40);
+    $("load").style.display = "none";
+    requestAnimationFrame(frame);
+    setTimeout(function () { $("hint").style.opacity = 0; }, 7000);
+  }
+
+  fetch("../data/residents.json", { cache: "no-store" }).then(function (r) { return r.json(); })
+    .then(function (d) { start(d.residents || []); })
+    .catch(function () { start([]); });
+})();
+</script>
+</body>
+</html>

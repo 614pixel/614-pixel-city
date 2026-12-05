@@ -41,6 +41,39 @@
   .btn input { position:absolute; inset:0; opacity:0; cursor:pointer; }
   .help { position:fixed; right:10px; top:calc(10px + env(safe-area-inset-top)); font-size:11px; color:var(--dim); text-align:right; pointer-events:none; max-width:40vw; }
   @media (max-width:520px) { .help { display:none; } }
+
+  /* ---- on-screen controller ---- */
+  #ctl { display:none; }
+  body.ctl-on #ctl { display:block; }
+  .pad, .fbtns { position:fixed; bottom:calc(44px + env(safe-area-inset-bottom)); z-index:5; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; opacity:.82; }
+  .pad { left:calc(8px + env(safe-area-inset-left)); width:150px; height:150px; }
+  .pad .arm { position:absolute; width:50px; height:50px; background:#0d1720d8; border:3px solid #3a566e; color:var(--yellow); font-size:18px; display:flex; align-items:center; justify-content:center; touch-action:none; }
+  .pad .arm.on { background:var(--yellow); color:#1a1405; border-color:#fff3c4; }
+  .pad .u { left:50px; top:0; border-radius:8px 8px 0 0; } .pad .d { left:50px; top:100px; border-radius:0 0 8px 8px; }
+  .pad .l { left:0; top:50px; border-radius:8px 0 0 8px; } .pad .r { left:100px; top:50px; border-radius:0 8px 8px 0; }
+  .pad .mid { position:absolute; left:50px; top:50px; width:50px; height:50px; background:#0d1720d8; border:3px solid #3a566e; }
+  .pad .mid::after { content:""; position:absolute; left:12px; top:12px; width:20px; height:20px; border-radius:50%; background:#1b2b3a; border:2px solid #3a566e; }
+  .fbtns { right:calc(8px + env(safe-area-inset-right)); width:168px; height:168px; }
+  .fb { position:absolute; width:62px; height:62px; border-radius:50%; border:3px solid #0d1720; box-shadow:0 0 0 3px var(--c), 0 4px 0 3px #000a; background:#0d1720e0; color:var(--c);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; font-weight:bold; line-height:1; touch-action:none; cursor:pointer; }
+  .fb b { font-size:20px; } .fb b.sm { font-size:12px; } .fb small { font-size:8px; margin-top:3px; letter-spacing:.3px; }
+  .fb.on { background:var(--c); color:#0d1720; transform:translateY(3px); box-shadow:0 0 0 3px var(--c), 0 1px 0 3px #000a; }
+  .fb.lit { background:#58b4e8; color:#0d1720; }
+  .fb.vote { --c:#ffd877; left:53px; top:0; } .fb.map { --c:#58b4e8; left:0; top:53px; }
+  .fb.b { --c:#e86f5a; left:106px; top:53px; } .fb.a { --c:#7fd18b; left:53px; top:106px; }
+  #ctlToggle { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(46px + env(safe-area-inset-bottom)); z-index:5; font:inherit; font-size:12px; font-weight:bold; color:var(--yellow);
+    background:#0d1720e8; border:2px solid #3a566e; border-radius:6px; padding:6px 9px; cursor:pointer; min-width:34px; }
+  body.ctl-on #ctlToggle { padding:6px 0; width:34px; min-width:34px; font-size:14px; opacity:.8; }
+  body.ctl-on #ctlToggle span { display:none; }
+  @media (max-width:760px) { body.ctl-on .card { bottom:calc(224px + env(safe-area-inset-bottom)); } }
+  #toast { position:fixed; left:50%; transform:translateX(-50%); top:calc(120px + env(safe-area-inset-top)); z-index:9; background:#0d1720f2; border:2px solid var(--yellow); color:var(--yellow);
+    border-radius:6px; padding:6px 12px; font-weight:bold; display:none; pointer-events:none; }
+  #voteTag { position:fixed; transform:translate(-50%,-100%); pointer-events:none; z-index:3; display:none; text-align:center; font-size:10px; font-weight:bold; color:#1a1405; letter-spacing:.5px; }
+  #voteTag .lbl { display:inline-block; background:var(--yellow); border:2px solid #0d1720; border-radius:4px; padding:1px 5px; white-space:nowrap; }
+  #voteTag .box { display:block; margin:2px auto 0; width:14px; height:10px; background:#e86f5a; border:2px solid #0d1720; position:relative; animation:vbob 1s steps(2) infinite; }
+  #voteTag .box::before { content:""; position:absolute; left:2px; right:2px; top:1px; height:2px; background:#0d1720; }
+  @keyframes vbob { 0% { transform:translateY(0) scale(1); } 100% { transform:translateY(-3px) scale(1.15); } }
+  .dot { position:fixed; width:5px; height:5px; margin:-2px 0 0 -2px; background:var(--yellow); border-radius:50%; pointer-events:none; z-index:2; display:none; opacity:.85; }
 </style>
 </head>
 <body>
@@ -54,9 +87,25 @@
     <div class="results" id="results"></div>
   </div>
 </div>
-<div class="help" id="help">WASD / arrows: walk<br>Click or tap: walk / inspect<br>Wheel or pinch: zoom</div>
+<div class="help" id="help">WASD / arrows: walk<br>Click or tap: walk / inspect<br>Wheel or pinch: zoom<br>Enter / Space: inspect &middot; Esc: back<br>V: vote &middot; M: map</div>
 
 <div class="tag" id="youTag">YOU</div>
+<div class="tag" id="voteTag"><span class="lbl">VOTING CENTER</span><span class="box"></span></div>
+<div id="dots"></div>
+<div id="toast"></div>
+
+<button id="ctlToggle" type="button" aria-label="Toggle controller">&#127918;<span> Controller</span></button>
+<div id="ctl">
+  <div class="pad" id="pad" aria-label="Directional pad">
+    <div class="arm u" data-d="u">&#9650;</div><div class="arm l" data-d="l">&#9664;</div><div class="mid"></div><div class="arm r" data-d="r">&#9654;</div><div class="arm d" data-d="d">&#9660;</div>
+  </div>
+  <div class="fbtns" id="fbtns">
+    <div class="fb vote" data-act="vote"><b class="sm">VOTE</b></div>
+    <div class="fb map" data-act="map"><b class="sm">MAP</b></div>
+    <div class="fb b" data-act="back"><b>B</b><small>BACK</small></div>
+    <div class="fb a" data-act="inspect"><b>A</b><small>INSPECT</small></div>
+  </div>
+</div>
 <div class="tag" id="hlTag"></div>
 
 <div class="card" id="card" role="dialog" aria-live="polite">
@@ -187,12 +236,20 @@
   var keys = {};
   var camMode = "follow", cam = { x: player.x, y: player.y }, zoom = 2.5, camFree = { x: 0, y: 0 };
   var highlight = null, highlightUntil = 0;
+  var pad = { ix: 0, iy: 0 };          // on-screen D-pad direction
+  var mapMode = false, prevZoom = 2.5; // MAP button state
+  var onArrive = null, voting = false; // auto-walk callback
 
   addEventListener("keydown", function (e) {
     if (document.activeElement === $("q")) { if (e.key === "Escape") { $("q").blur(); $("results").style.display = "none"; } return; }
+    if (document.activeElement && document.activeElement.id === "ctlToggle") document.activeElement.blur();
     var k = e.key.toLowerCase();
     if (["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright"].indexOf(k) >= 0) { keys[k] = true; e.preventDefault(); }
-    if (k === "escape") closeCard();
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (k === "enter" || k === " ") { e.preventDefault(); if (!e.repeat) actInspect(); }
+    else if (k === "escape") actBack();
+    else if (k === "v") { if (!e.repeat) goVote(); }
+    else if (k === "m") { if (!e.repeat) toggleMap(); }
   });
   addEventListener("keyup", function (e) { delete keys[e.key.toLowerCase()]; });
   addEventListener("blur", function () { keys = {}; });
@@ -203,11 +260,12 @@
     if (!blocked(player.x, ny)) player.y = ny;
   }
   function stepPlayer(dt) {
-    var ix = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
-    var iy = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0);
+    var ix = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0) + pad.ix;
+    var iy = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0) + pad.iy;
+    ix = Math.max(-1, Math.min(1, ix)); iy = Math.max(-1, Math.min(1, iy));
     player.moving = false;
     if (ix || iy) {
-      path = null; camMode = "follow";
+      path = null; onArrive = null; voting = false; if (!mapMode) camMode = "follow";
       var l = Math.hypot(ix, iy);
       tryMove(ix / l * SPEED * dt, iy / l * SPEED * dt);
       if (ix) player.face = ix; player.moving = true; return;
@@ -221,8 +279,17 @@
         if (dx) player.face = dx > 0 ? 1 : -1;
       }
       player.moving = true;
-      if (!path.length) path = null;
-    }
+      if (!path.length) arrive();
+    } else if (onArrive) arrive();   // empty path (already there)
+  }
+  function arrive() {
+    path = null; voting = false;
+    var cb = onArrive; onArrive = null;
+    if (cb) cb();
+  }
+  function setPath(np, cb) {
+    path = np; onArrive = cb || null; voting = false;
+    if (!mapMode) camMode = "follow";
   }
 
   // ---------- camera ----------
@@ -250,7 +317,23 @@
     });
     else showCard("Empty lot", function (b) { line(b, null, "Empty lot — comment your name + job to move in"); line(b, "dim", "Lot " + l.id); });
   }
+  var hall = city.places.filter(function (p) { return p.type === "hall"; })[0];
+  var COUNCIL = 15;
+  function cardForVoting() {
+    var n = residents.length;
+    showCard("City Hall · Voting Center", function (b) {
+      if (n < GOAL) {
+        line(b, null, "The first mayor election opens at " + GOAL + " residents.");
+        line(b, null, "Residents: " + n + "/" + GOAL);
+        line(b, null, "City Council: " + Math.min(COUNCIL, n) + "/" + COUNCIL + " seats filled");
+      } else {
+        line(b, null, "The first mayor election is open! Vote on our Instagram — the rules and deadline are in the latest post.");
+      }
+      line(b, "dim", "Fictional election. Not affiliated with the City of Columbus.");
+    });
+  }
   function cardForPlace(p) {
+    if (p.type === "hall") return cardForVoting();
     var workers = residents.filter(function (r) { return r.workplace === p.id; });
     showCard(p.name, function (b) {
       if (!workers.length) line(b, "dim", "No residents work here yet.");
@@ -297,9 +380,99 @@
     if (p) cardForPlace(p); else closeCard();
     if (!blocked(a.x, a.y) || !p) {
       var np = findPath(player.x, player.y, a.x, a.y);
-      if (np) { path = np; camMode = "follow"; }
-    }
+      if (np) setPath(np);
+      else { onArrive = null; voting = false; }
+    } else { onArrive = null; voting = false; }
   }
+
+  // ---------- controller actions ----------
+  var toastTimer = 0;
+  function toast(msg) {
+    var t = $("toast"); t.textContent = msg; t.style.display = "block";
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.style.display = "none"; }, 1600);
+  }
+  function rectDist(x, y, r) {
+    var dx = Math.max(r.x - x, 0, x - (r.x + r.w)), dy = Math.max(r.y - y, 0, y - (r.y + r.h));
+    return Math.hypot(dx, dy);
+  }
+  function actInspect() {
+    var best = null, bd = 10.0001;
+    city.lots.forEach(function (l) { var d = rectDist(player.x, player.y, l); if (d < bd) { bd = d; best = { lot: l }; } });
+    city.places.forEach(function (p) { var d = rectDist(player.x, player.y, p); if (d < bd) { bd = d; best = { place: p }; } });
+    if (!best) { toast("Nothing here"); return; }
+    if (best.lot) { cardForLot(best.lot); highlight = best.lot.id; highlightUntil = performance.now() + 6000; }
+    else cardForPlace(best.place);
+  }
+  function actBack() {
+    closeCard(); path = null; onArrive = null; voting = false;
+  }
+  function toggleMap() {
+    mapMode = !mapMode;
+    if (mapMode) { prevZoom = zoom; setZoom(1); camMode = "free"; camFree = { x: city.W / 2, y: city.H / 2 }; }
+    else { setZoom(prevZoom); camMode = "follow"; }
+    $("fbtns").querySelector(".map").classList.toggle("lit", mapMode);
+  }
+  function goVote() {
+    if (!hall) return;
+    closeCard();
+    var tx = hall.x + hall.w / 2, ty = hall.y + hall.h + 4;
+    var np = findPath(player.x, player.y, tx, ty);
+    if (!np) { cardForVoting(); return; }
+    setPath(np, cardForVoting); voting = true;
+  }
+
+  // ---------- on-screen controller ----------
+  (function () {
+    var padEl = $("pad"), pid = null;
+    function padUpdate(e) {
+      var r = padEl.getBoundingClientRect(), x = (e.clientX - (r.left + r.width / 2)) / (r.width / 2), y = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
+      var ix = 0, iy = 0;
+      if (Math.hypot(x, y) > 0.16) { ix = x > 0.34 ? 1 : x < -0.34 ? -1 : 0; iy = y > 0.34 ? 1 : y < -0.34 ? -1 : 0; }
+      pad.ix = ix; pad.iy = iy;
+      padEl.querySelector(".u").classList.toggle("on", iy < 0); padEl.querySelector(".d").classList.toggle("on", iy > 0);
+      padEl.querySelector(".l").classList.toggle("on", ix < 0); padEl.querySelector(".r").classList.toggle("on", ix > 0);
+    }
+    function padEnd(e) {
+      if (e.pointerId !== pid) return;
+      pid = null; pad.ix = 0; pad.iy = 0;
+      [].forEach.call(padEl.querySelectorAll(".arm"), function (a) { a.classList.remove("on"); });
+    }
+    padEl.addEventListener("pointerdown", function (e) {
+      if (pid !== null) return;
+      e.preventDefault(); pid = e.pointerId; try { padEl.setPointerCapture(pid); } catch (x) {}
+      padUpdate(e);
+    });
+    padEl.addEventListener("pointermove", function (e) { if (e.pointerId === pid) padUpdate(e); });
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (t) { padEl.addEventListener(t, padEnd); });
+
+    var acts = { inspect: actInspect, back: actBack, vote: goVote, map: toggleMap };
+    [].forEach.call($("fbtns").querySelectorAll(".fb"), function (el) {
+      var id = null;
+      el.addEventListener("pointerdown", function (e) {
+        if (id !== null) return;
+        e.preventDefault(); id = e.pointerId; try { el.setPointerCapture(id); } catch (x) {}
+        el.classList.add("on"); acts[el.getAttribute("data-act")]();
+      });
+      function up(e) { if (e.pointerId !== id) return; id = null; el.classList.remove("on"); }
+      ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (t) { el.addEventListener(t, up); });
+    });
+    ["contextmenu", "touchstart", "touchmove"].forEach(function (t) {
+      $("ctl").addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
+    });
+
+    // visibility: touch devices on by default, desktop off; remembered in localStorage
+    function isTouch() {
+      return matchMedia("(pointer: coarse)").matches || ("ontouchstart" in window) || (navigator.maxTouchPoints > 0 && innerWidth <= 820);
+    }
+    var saved = null; try { saved = localStorage.getItem("614ctl"); } catch (x) {}
+    function setCtl(on, remember) {
+      document.body.classList.toggle("ctl-on", on);
+      if (!on) { pad.ix = 0; pad.iy = 0; }
+      if (remember) try { localStorage.setItem("614ctl", on ? "1" : "0"); } catch (x) {}
+    }
+    setCtl(saved === "1" ? true : saved === "0" ? false : isTouch(), false);
+    $("ctlToggle").addEventListener("click", function (e) { setCtl(!document.body.classList.contains("ctl-on"), true); e.currentTarget.blur(); });
+  })();
 
   // ---------- search ----------
   var q = $("q"), results = $("results");
@@ -322,7 +495,7 @@
   });
   function goTo(r) {
     var l = city.lotById[r.lot];
-    camMode = "free"; camFree = { x: l.x + l.w / 2, y: l.y + l.h / 2 };
+    mapMode = false; camMode = "free"; camFree = { x: l.x + l.w / 2, y: l.y + l.h / 2 };
     if (zoom < 3) setZoom(3);
     highlight = l.id; highlightUntil = performance.now() + 9000;
     results.style.display = "none"; q.blur(); q.value = r.nickname;
@@ -362,13 +535,41 @@
       var l = city.lotById[highlight], hp = view.artToScreen(l.x + 5, l.y - 2);
       ht.textContent = byLot[highlight].nickname; ht.style.display = "block"; ht.style.left = hp.x + "px"; ht.style.top = hp.y + "px";
     } else ht.style.display = "none";
+
+    // Voting Center marker
+    var vt = $("voteTag");
+    if (hall) {
+      var vp = view.artToScreen(hall.x + hall.w / 2, hall.y - 1);
+      if (vp.x > -80 && vp.x < innerWidth + 80 && vp.y > 0 && vp.y < innerHeight + 80) { vt.style.display = "block"; vt.style.left = vp.x + "px"; vt.style.top = vp.y + "px"; }
+      else vt.style.display = "none";
+    }
+    // dotted route hint while auto-walking to vote
+    var dots = $("dots"), pts = [];
+    if (voting && path && path.length) {
+      pts.push({ x: player.x, y: player.y }); pts = pts.concat(path);
+    }
+    var di = 0;
+    if (pts.length > 1) {
+      var acc = 0, carry = 0;
+      for (var pi = 1; pi < pts.length && di < 60; pi++) {
+        var ax = pts[pi - 1].x, ay = pts[pi - 1].y, bx = pts[pi].x, by = pts[pi].y, sl = Math.hypot(bx - ax, by - ay);
+        var s = carry;
+        for (; s < sl && di < 60; s += 7) {
+          var f = s / sl, sp = view.artToScreen(ax + (bx - ax) * f, ay + (by - ay) * f), dEl = dots.children[di];
+          if (!dEl) { dEl = document.createElement("div"); dEl.className = "dot"; dots.appendChild(dEl); }
+          dEl.style.display = "block"; dEl.style.left = sp.x + "px"; dEl.style.top = sp.y + "px"; di++;
+        }
+        carry = s - sl;
+      }
+    }
+    for (; di < dots.children.length; di++) dots.children[di].style.display = "none";
     requestAnimationFrame(frame);
   }
 
   function onResize() { view.resize(innerWidth, innerHeight); }
   addEventListener("resize", onResize); onResize();
 
-  window.Game614 = { setResidents: setResidents, state: function () { return { player: player, zoom: zoom, cam: cam, camMode: camMode, residents: residents, highlight: highlight, path: path }; }, goTo: function (nick) { var r = residents.filter(function (x) { return x.nickname === nick; })[0]; if (r) goTo(r); }, view: view, city: city, tap: onTap };
+  window.Game614 = { setResidents: setResidents, state: function () { return { player: player, zoom: zoom, cam: cam, camMode: camMode, residents: residents, highlight: highlight, path: path }; }, goTo: function (nick) { var r = residents.filter(function (x) { return x.nickname === nick; })[0]; if (r) goTo(r); }, view: view, city: city, tap: onTap, goVote: goVote, inspect: actInspect, back: actBack, toggleMap: toggleMap };
 
   loadFromFetch();
   requestAnimationFrame(frame);
