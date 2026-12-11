@@ -1,5 +1,60 @@
 {
   "version": 1,
-  "updated": null,
-  "residents": []
+  "updated": "2026-12-07",
+  "residents": [
+    {
+      "id": "R001",
+      "nickname": "Rj",
+      "job": "HOA President",
+      "lot": "L0-4-0-0",
+      "workplace": "hall",
+      "status": "approved",
+      "displayConsent": true
+    },
+    {
+      "id": "R002",
+      "nickname": "Daniel",
+      "job": "ESPN Host",
+      "lot": "L0-4-0-1",
+      "workplace": "plaza",
+      "status": "approved",
+      "displayConsent": true
+    },
+    {
+      "id": "R003",
+      "nickname": "Phantom",
+      "job": "Developer",
+      "lot": "L0-4-0-2",
+      "workplace": "library",
+      "status": "approved",
+      "displayConsent": true
+    },
+    {
+      "id": "R004",
+      "nickname": "Brandon",
+      "job": "Undercover FBI Agent",
+      "lot": "L0-4-0-3",
+      "workplace": "hall",
+      "status": "approved",
+      "displayConsent": true
+    },
+    {
+      "id": "R005",
+      "nickname": "Updoe",
+      "job": "Bowling Alley Owner",
+      "lot": "L0-3-0-0",
+      "workplace": "plaza",
+      "status": "approved",
+      "displayConsent": true
+    },
+    {
+      "id": "R006",
+      "nickname": "Rereizyk",
+      "job": "SWAT Captain",
+      "lot": "L0-3-0-1",
+      "workplace": "depot",
+      "status": "approved",
+      "displayConsent": true
+    }
+  ]
 }
